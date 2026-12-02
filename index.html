@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Service de devis & conception 3D instantanés | HB3D Lille</title>
+  <style>
+    :root {
+      --hb3d-red: #dc2626;
+      --hb3d-red-dark: #b91c1c;
+      --hb3d-bg: #ffffff;
+      --hb3d-soft: #f8fafc;
+      --hb3d-border: #e2e8f0;
+      --hb3d-text: #18181b;
+      --hb3d-muted: #52525b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--hb3d-bg);
+      color: var(--hb3d-text);
+      line-height: 1.5;
+    }
+
+    /* En-tête léger cohérent avec hb3d.fr */
+    .topbar {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+    }
+    .brand-wrap img {
+      height: 42px;
+      width: auto;
+      border-radius: 6px;
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--hb3d-muted);
+    }
+    .back-site {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--hb3d-muted);
+      text-decoration: none;
+      padding: 7px 14px;
+      border: 1px solid var(--hb3d-border);
+      border-radius: 99px;
+      transition: all 0.15s ease;
+    }
+    .back-site:hover {
+      border-color: var(--hb3d-red);
+      color: var(--hb3d-red);
+    }
+
+    /* Conteneur principal */
+    .hero {
+      max-width: 1060px;
+      margin: 12px auto 40px;
+      padding: 0 24px;
+      text-align: center;
+    }
+    h1 {
+      font-size: clamp(24px, 3vw, 32px);
+      font-weight: 00;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .hero-lead {
+      font-size: 15px;
+      color: var(--hb3d-muted);
+      max-width: 640px;
+      margin: 0 auto 22px;
+    }
+    .red-divider {
+      height: 2px;
+      background: var(--hb3d-red);
+      border: none;
+      margin: 0 auto 36px;
+    }
+
+    /* Grille des 2 parcours côte à côte */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 28px;
+      align-items: stretch;
+    }
+
+    .choice-card {
+      background: var(--hb3d-bg);
+      border: 1.5px solid var(--hb3d-border);
+      border-radius: 14px;
+      padding: 32px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: center;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      position: relative;
+    }
+    .choice-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.07);
+      border-color: #cbd5e1;
+    }
+
+    /* Carte 1 : Devis STL existant */
+    .card-upload {
+      border-style: dashed;
+      border-color: #cbd5e1;
+      background: #fcfcfd;
+    }
+    .card-upload:hover {
+      border-color: var(--hb3d-red);
+    }
+
+    /* Carte 2 : Atelier IA HB3D */
+    .card-ai {
+      border-color: #fecaca;
+      background: linear-gradient(180deg, #fffafa 0%, #ffffff 100%);
+    }
+    .badge-new {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--hb3d-red);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 14px;
+      border-radius: 99px;
+      box-shadow: 0 4px 10px rgba(220, 38, 38, 0.25);
+      white-space: nowrap;
+    }
+
+    .card-step {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--hb3d-muted);
+      margin-bottom: 6px;
+    }
+    .card-ai .card-step {
+      color: var(--hb3d-red);
+    }
+
+    .card-title {
+      font-size: 21px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .card-icon {
+      width: 68px;
+      height: 68px;
+      margin: 8px auto 16px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f1f5f9;
+      color: var(--hb3d-text);
+    }
+    .card-ai .card-icon {
+      background: #fee2e2;
+      color: var(--hb3d-red);
+    }
+
+    .card-desc {
+      font-size: 14px;
+      color: var(--hb3d-muted);
+      margin-bottom: 20px;
+    }
+
+    .feature-list {
+      list-style: none;
+      text-align: left;
+      font-size: 13px;
+      color: #3f3f46;
+      background: var(--hb3d-soft);
+      border: 1px solid var(--hb3d-border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .feature-list li::before {
+      content: "✓ ";
+      color: var(--hb3d-red);
+      font-weight: 700;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px 20px;
+      border-radius: 8px;
+      font-size: 14.5px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .cta-primary {
+      background: var(--hb3d-red);
+      color: #ffffff;
+      border: 1px solid var(--hb3d-red);
+    }
+    .cta-primary:hover {
+      background: var(--hb3d-red-dark);
+    }
+    .cta-outline {
+      background: #ffffff;
+      color: var(--hb3d-text);
+      border: 1.5px solid #cbd5e1;
+    }
+    .cta-outline:hover {
+      border-color: var(--hb3d-red);
+      color: var(--hb3d-red);
+    }
+
+    .footer-note {
+      margin-top: 32px;
+      font-size: 13px;
+      color: var(--hb3d-muted);
+    }
+    .footer-note hr {
+      height: 2px;
+      background: var(--hb3d-red);
+      border: none;
+      margin-top: 24px;
+    }
+
+    @media (max-width: 820px) {
+      .cards-grid { grid-template-columns: 1fr; gap: 32px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <a href="https://hb3d.fr" class="brand-wrap">
+      <img src="logo-hb3d.png" alt="Logo HB3D" />
+      <div>
+        <div class="brand-title">Impression 3D LILLE — HB3D</div>
+        <div class="brand-sub">De la conception à l'impression 3D</div>
+      </div>
+    </a>
+    <a href="https://hb3d.fr" class="back-site">← Retour au site hb3d.fr</a>
+  </header>
+
+  <main class="hero">
+    <h1>Service de devis &amp; conception 3D instantanés</h1>
+    <p class="hero-lead">
+      Choisissez votre point de départ : importez directement votre fichier 3D existant pour le chiffrer, ou créez votre pièce sur mesure avec notre assistant IA.
+    </p>
+    <hr class="red-divider" />
+
+    <section class="cards-grid">
+
+      <!-- PARCOURS 1 : DEVIS EN LIGNE EXISTANT -->
+      <article class="choice-card card-upload">
+        <div>
+          <div class="card-step">Option 1 · J'ai déjà un fichier 3D</div>
+          <h2 class="card-title">Chiffrer mon fichier STL</h2>
+
+          <div class="card-icon" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+
+          <p class="card-desc">
+            Importez votre modèle numérique pour analyser son volume, choisir votre matériau PLA HB3D et obtenir votre tarif immédiatement.
+          </p>
+
+          <ul class="feature-list">
+            <li>Formats acceptés : <strong>.STL</strong> (et fichiers CAO compatibles)</li>
+            <li>Choix du filament biosourcé HB3D, couleur et remplissage</li>
+            <li>Estimation immédiate et commande en ligne</li>
+          </ul>
+        </div>
+
+        <!-- Remplace href par le lien vers ton calculateur V3.5 actuel -->
+        <a href="devis.html" class="cta-btn cta-outline">
+          Sélectionner un fichier 3D →
+        </a>
+      </article>
+
+      <!-- PARCOURS 2 : ATELIER DE CRÉATION 3D IA (NOTRE NOUVELLE INTERFACE) -->
+      <article class="choice-card card-ai">
+        <span class="badge-new">Nouveau · Propulsé par IA</span>
+        <div>
+          <div class="card-step">Option 2 · Je n'ai pas de fichier 3D</div>
+          <h2 class="card-title">Créer ma pièce en 3D</h2>
+
+          <div class="card-icon" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+              <line x1="12" y1="22.08" x2="12" y2="12"/>
+            </svg>
+          </div>
+
+          <p class="card-desc">
+            Décrivez votre besoin en français ou dessinez un croquis à main levée : notre moteur génère une pièce 3D paramétrique prête à imprimer.
+          </p>
+
+          <ul class="feature-list">
+            <li>3 modes : <strong>Industriel</strong>, <strong>Créatif</strong> ou <strong>Croquis 2D</strong></li>
+            <li>Cotes ajustables en direct et export <strong>.STL / .STEP</strong> gratuit</li>
+            <li>Estimation du poids PLA et transfert vers l'impression HB3D</li>
+          </ul>
+        </div>
+
+        <!-- Lien vers notre interface index_v1.html -->
+        <a href="atelier-ia.html" class="cta-btn cta-primary">
+          Ouvrir l'Atelier 3D IA →
+        </a>
+      </article>
+
+    </section>
+
+    <div class="footer-note">

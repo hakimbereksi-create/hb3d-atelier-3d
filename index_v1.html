@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HB3D Atelier — Modeleur 3D V1</title>
+<style>
+    :root {
+    --bg: #f4f5f7; --panel: #ffffff; --rail: #fafafa; --border: #e2e6ea;
+    --primary: #c81e1e; --primary-hover: #9b1616;
+    --text: #18181b; --muted: #52525b;
+    --ok-bg: #e6f6ec; --ok-txt: #7a7878;
+    --warn-bg: #fff5e5; --warn-txt: #9a5b00;
+    --err-bg: #fdeaea; --err-txt: #a61d24;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #cfd8e0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    color: var(--text); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 12px;
+  }
+  .app-frame {
+    width: 1240px; height: 880px; max-width: 100%; max-height: calc(100vh - 16px);
+    background: var(--panel); border-radius: 12px; border: 1px solid #d4d8dd;
+    box-shadow: 0 16px 40px rgba(20, 20, 25, 0.14); display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  header {
+    height: 48px; background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 0 18px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  }
+  .head-left { display: flex; align-items: center; gap: 12px; }
+  .brand { font-weight: 700; font-size: 16px; }
+  .pill { font-size: 11px; background: #fdeaea; color: var(--primary); padding: 3px 9px; border-radius: 99px; font-weight: 700; }
+  .switch-wrap { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; user-select: none; }
+  .switch-wrap input { accent-color: var(--primary); margin: 0; }
+  .exports { display: flex; gap: 8px; }
+  .workspace { flex: 1; display: flex; min-height: 0; }
+  .icon-rail {
+    width: 46px; background: var(--rail); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; padding: 14px 0; gap: 12px; flex-shrink: 0;
+  }
+  .rail-btn {
+    width: 32px; height: 32px; border-radius: 8px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); font-size: 13px; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+  }
+  .rail-btn.active { background: #fdeaea; color: var(--primary); border-color: #f5b7b1; font-weight: 700; }
+  aside {
+    width: 365px; background: var(--panel); border-right: 1px solid var(--border);
+    padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0;
+  }
+
+  .state-badge {
+    padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    background: #eef3f7; color: var(--text); border: 1px solid var(--border);
+  }
+  .state-ok { background: #f1f5f9 !important; color: #18181b !important; border-color: #cbd5e1 !important; }
+  .state-warn { background: var(--warn-bg); color: var(--warn-txt); border-color: #ffd89b; }
+  .state-err { background: var(--err-bg); color: var(--err-txt); border-color: #f5b7b1; }
+  .sec-title { font-size: 13px; font-weight: 700; margin: 0 0 6px; color: var(--text); }
+  textarea {
+    width: 100%; height: 78px; resize: vertical; border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 11px; font-family: inherit; font-size: 13px; line-height: 1.4;
+  }
+    .presets-row {
+    display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px;
+  }
+  .preset-chip {
+    font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 99px;
+    background: #ffffff; color: var(--text); border: 1px solid #d4d8dd; cursor: pointer;
+  }
+  .preset-chip:hover { background: #fdeaea; color: var(--primary); border-color: #f5b7b1; }
+  .preset-chip:hover { background: #dce8f0; }
+
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  button {
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+    padding: 8px 11px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: 0.15s;
+  }
+  button:hover:not(:disabled) { background: #f0f4f8; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+  button.full { width: 100%; margin-top: 6px; }
+  .msg-box {
+    font-size: 12.5px; line-height: 1.45; padding: 9px 11px; border-radius: 8px;
+    background: #f8fafc; border: 1px solid var(--border); color: var(--muted);
+  }
+  .param-row {
+    display: grid; grid-template-columns: 112px 1fr 62px 26px; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12.5px;
+  }
+  .param-row span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .param-range { width: 100%; accent-color: var(--primary); margin: 0; }
+  .param-num { width: 100%; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; font-size: 12.5px; text-align: right; }
+  .controls-card {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; font-size: 12px;
+  }
+  .controls-card ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.55; }
+  .lab-box { display: none; flex-direction: column; gap: 6px; }
+  .lab-box.open { display: flex; }
+  .lab-box pre { margin: 0; background: #1c2933; color: #e3ecf2; padding: 10px; border-radius: 8px; font-size: 11px; max-height: 190px; overflow: auto; }
+  .viewer-wrap { flex: 1; position: relative; background: #e3ecf2; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .toolbar {
+    position: absolute; top: 15px; left: 15px; display: flex; align-items: center; gap: 4px;
+    background: rgba(255,255,255,0.92); backdrop-filter: blur(4px); padding: 5px 7px; border-radius: 9px;
+    border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.06); z-index: 5;
+  }
+  .toolbar button { padding: 5px 7px; font-size: 11.5px; line-height: 1; white-space: nowrap; }
+
+  .history-bar {
+    position: absolute; top: 15px; right: 16px; display: flex; align-items: center; gap: 4px;
+    background: rgba(255,255,255,0.92); backdrop-filter: blur(4px); padding: 5px 7px; border-radius: 9px;
+    border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.06); z-index: 5;
+  }
+  .history-bar button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    width: auto !important; min-width: 0; padding: 5px 2px;
+    font-size: 11.5px; line-height: 1; white-space: nowrap;
+  }
+
+
+  .measure-overlay {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  }
+
+
+  .toolbar button { padding: 5px 9px; font-size: 12px; }
+  .sep { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
+    .swatch {
+    width: 22px; height: 22px; min-width: 22px; border-radius: 6px;
+    border: 1px solid rgba(0,0,0,0.25); padding: 0; cursor: pointer; flex-shrink: 0;
+  }
+  .swatch.active { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .color-picker {
+    width: 24px; height: 24px; border: 1px solid var(--border); border-radius: 6px;
+    padding: 1px; background: #fff; cursor: pointer; flex-shrink: 0;
+  }
+
+  .swatch.active { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .stale-banner {
+    display: none; position: absolute; top: 58px; left: 14px; right: 14px;
+    background: var(--warn-bg); color: var(--warn-txt); border: 1px solid #f5c26b;
+    padding: 8px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+  }
+  .bottom-bar {
+    position: absolute; bottom: 14px; left: 14px; background: rgba(255,255,255,0.92);
+    padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; color: var(--muted);
+  }
+    /* --- 3 MODES & BLOC-NOTES --- */
+  .mode-tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+    background: #eef3f7; padding: 4px; border-radius: 9px; border: 1px solid var(--border);
+  }
+  .mode-tab {
+    padding: 6px 4px; font-size: 11.5px; font-weight: 700; border: none;
+    background: transparent; color: var(--muted); border-radius: 6px; cursor: pointer;
+  }
+  .mode-tab.active {
+    background: var(--primary); color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+  }
+  .sketch-box {
+    display: none; flex-direction: column; gap: 6px; margin-top: 8px;
+    background: #f8fafc; padding: 8px; border-radius: 8px; border: 1px solid var(--border);
+  }
+  .sketch-box.open { display: flex; }
+  .sketch-tools {
+    display: flex; align-items: center; gap: 5px; justify-content: space-between;
+  }
+  .sketch-tools button { padding: 4px 7px; font-size: 11px; }
+  .sketch-tools button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  #sketchPad {
+    width: 100%; height: 170px; background: #ffffff; border: 1px solid #b8c6d1;
+    border-radius: 6px; cursor: crosshair; touch-action: none;
+  }
+</style>
+</head>
+<body>
+<div class="app-frame">
+  <header>
+    <div class="head-left">
+      <img src="/logo-hb3d.png" alt="Logo HB3D" style="height:35px; width:auto; border-radius:4px;">
+      <span class="brand">HB3D Atelier</span>
+      <span class="pill">Modeleur 3D V1</span>
+      <label class="switch-wrap"><input type="checkbox" id="labToggle"> Mode Labo</label>
+    </div>
+
+
+    <div class="exports">
+      <input type="file" id="fileImport" accept=".stl,.step,.stp" style="display:none">
+      <button id="btnImport">Importer STL / STEP</button>
+      <button id="btnStep" disabled>Télécharger STEP</button>
+      <button id="btnStl" disabled>Télécharger STL</button>
+    </div>
+
+  </header>
+
+  <div class="workspace">
+    <nav class="icon-rail" aria-label="Navigation">
+      <button class="rail-btn active" title="Conception 3D">3D</button>
+      <button class="rail-btn" id="btnHelp" title="Aide V1">?</button>
+    </nav>
+
+    <aside>
+      <div id="stateBadge" class="state-badge">Demande en préparation</div>
+
+      <div class="mode-tabs" role="tablist">
+        <button type="button" class="mode-tab active" data-mode="industrial">⚙️ Industriel</button>
+        <button type="button" class="mode-tab" data-mode="creative">🎨 Créatif</button>
+        <button type="button" class="mode-tab" data-mode="sketch">✏️ Image / Croquis</button>
+      </div>
+
+      <div>
+        <div class="sec-title" id="promptTitle">Description de la pièce</div>
+        <textarea id="promptInput" placeholder="Ex. : Plaque 120x80x8 avec 4 trous et 2 sphères de 12 mm..."></textarea>
+        
+        <!-- Raccourcis dynamiques inspirés d'OpenSCAD -->
+        <div id="presetsRow" class="presets-row"></div>
+
+        <!-- Bloc-notes de dessin à main levée (Mode Image / Croquis) -->
+        <div id="sketchBox" class="sketch-box">
+          <div class="sketch-tools">
+            <div>
+              <button type="button" id="toolPen" class="active" title="Crayon noir">✏️ Crayon</button>
+              <button type="button" id="toolEraser" title="Gomme blanche">🧽 Gomme</button>
+              <button type="button" id="toolClear" title="Tout effacer">🗑️ Effacer</button>
+            </div>
+            <div>
+              <input type="file" id="sketchImgInput" accept="image/*" style="display:none">
+              <button type="button" id="btnSketchUpload" title="Importer une image ou photo">🖼️ Image</button>
+            </div>
+          </div>
+          <canvas id="sketchPad" width="310" height="170"></canvas>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnNew" class="primary">Nouvelle conception</button>
+          <button id="btnModify" disabled>Modifier cette version</button>
+        </div>
+      </div>
+
+      <div id="assistantMsg" class="msg-box">Décrivez une pièce monobloc en français (primitives : boîtes, cylindres, sphères, perçages, symétries).</div>
+
+      <div id="paramsSection" style="display:none">
+        <div class="sec-title">Paramètres exposés</div>
+        <div id="paramsList"></div>
+        <button id="btnRebuild" class="primary full" disabled>Reconstruire la pièce</button>
+      </div>
+
+      <div class="controls-card">
+        <strong>Hypothèses &amp; Contrôles géométriques</strong>
+        <ul id="controlsList">
+          <li>Aucun modèle construit pour le moment.</li>
+        </ul>
+      </div>
+
+      <div id="labBox" class="lab-box">
+        <div class="sec-title">Contrat JSON v1 (Mode Labo)</div>
+        <pre id="jsonView">{}</pre>
+      </div>
+    </aside>
+
+    <section class="viewer-wrap">
+      <canvas id="view3d"></canvas>
+      <canvas id="overlay2d" class="measure-overlay"></canvas>
+      <div class="toolbar">
+        <button id="btnWire">Filaire</button>
+        <button id="btnEdges" class="primary">Arêtes CAO</button>
+        <div class="sep"></div>
+        <button id="btnViewIso">Iso</button>
+        <button id="btnViewTop">Dessus</button>
+        <button id="btnViewFront">Face</button>
+        <div class="sep"></div>
+        <button id="btnMeasure" title="Mesurer la distance entre 2 points">📏 Mesure</button>
+        <button id="btnAnim" title="Rotation continue 360°">▶ Animer</button>
+        <div class="sep"></div>
+        <button class="swatch active" data-col="#b8c0c8" style="background:#b8c0c8" title="PLA Gris HB3D"></button>
+        <button class="swatch" data-col="#f8fafc" style="background:#f8fafc" title="PLA Blanc HB3D"></button>
+        <button class="swatch" data-col="#c81e1e" style="background:#c81e1e" title="PLA Rouge HB3D"></button>
+        <input type="color" id="customColor" class="color-picker" value="#b8c0c8" title="Couleur personnalisée">
+        </div> 
+        <div class="history-bar">
+        <button id="btnUndo" title="Annuler / Revenir à la version précédente (Ctrl+Z)" disabled>↶ Annuler</button>
+        <button id="btnRedo" title="Rétablir la version suivante (Ctrl+Y)" disabled>↷ Rétablir</button>
+      </div>
+
+      </div>
+
+      <div id="staleBanner" class="stale-banner">Attention : la dernière tentative a échoué. La pièce affichée provient d'une version précédente validée.</div>
+      <div id="dimBar" class="bottom-bar">Encombrement X/Y/Z : — · Posé sur Z = 0</div>
+    </section>
+  </div>
+</div>
+
+<script>
+const XAMPP_API_URL = 'https://ngrok-free.dev';
+const IS_GITHUB = window.location.hostname.includes('github.io');
+
+async function apiPost(action, payload) {
+  const url = IS_GITHUB ? `${XAMPP_API_URL}?action=${action}` : `/api/${action}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'ngrok-skip-browser-warning': 'true'
+    },
+    body: JSON.stringify(payload)
+  });
+  return res.json();
+}
+
+const $ = id => document.getElementById(id);
+
+const canvas = $('view3d');
+const gl = canvas.getContext('webgl', { antialias: true });
+const overlay = $('overlay2d');
+const octx = overlay.getContext('2d');
+
+let meshBounds = null, triCount = 0, edgeVertCount = 0;
+let meshVerts = Array.of();
+let measureMode = false, measurePts = Array.of(), hoverPt = null;
+let camYaw = -0.68, camPitch = -0.52, camZoom = 2.15, panX = 0, panY = 0;
+let wire = false, showEdges = true, partColor = '#b8c0c8';
+let dragMode = null, lastX = 0, lastY = 0;
+
+const VS = `
+  attribute vec3 aPos;
+  attribute vec3 aNorm;
+  uniform mat4 uMvp;
+  varying vec3 vNorm;
+  void main() {
+    vNorm = aNorm;
+    gl_Position = uMvp * vec4(aPos, 1.0);
+  }
+`;
+const FS = `
+  precision mediump float;
+  varying vec3 vNorm;
+  uniform vec3 uColor;
+  uniform bool uFlat;
+  void main() {
+    if (uFlat) { gl_FragColor = vec4(uColor, 1.0); return; }
+    vec3 n = normalize(vNorm);
+    float topKey = max(0.0, dot(n, normalize(vec3(0.45, -0.50, 0.74))));
+    float sideFill = max(0.0, dot(n, normalize(vec3(-0.65, 0.45, 0.35))));
+    float bottomFill = max(0.0, dot(n, normalize(vec3(0.20, 0.35, -0.85))));
+    float spec = pow(topKey, 18.0) * 0.24;
+    float lum = 0.40 + topKey * 0.56 + sideFill * 0.22 + bottomFill * 0.28;
+    gl_FragColor = vec4(min(vec3(1.0), uColor * lum + vec3(spec)), 1.0);
+  }
+`;
+
+function compileShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS));
+gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+
+const locPos = gl.getAttribLocation(prog, 'aPos');
+const locNorm = gl.getAttribLocation(prog, 'aNorm');
+const locMvp = gl.getUniformLocation(prog, 'uMvp');
+const locColor = gl.getUniformLocation(prog, 'uColor');
+const locFlat = gl.getUniformLocation(prog, 'uFlat');
+
+const bufPos = gl.createBuffer(), bufNorm = gl.createBuffer();
+const bufEdge = gl.createBuffer(), bufGrid = gl.createBuffer();
+let gridVertCount = 0;
+
+function rebuildGrid(halfGrid, step) {
+  const pts = Array.of();
+  for (let g = -halfGrid; g <= halfGrid; g += step) {
+    pts.push(g, -halfGrid, 0, g, halfGrid, 0, -halfGrid, g, 0, halfGrid, g, 0);
+  }
+  pts.push(0, 0, 0, 0, 0, halfGrid * 0.65);
+  gridVertCount = pts.length / 3;
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufGrid);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.STATIC_DRAW);
+}
+rebuildGrid(100, 10);
+
+let activeMode = 'industrial';
+let sketchDirty = false;
+let sketchTool = 'pen';
+let isDrawing = false;
+
+const MODE_PRESETS = {
+  industrial: [
+    { label: 'Engrenage chevrons', prompt: 'Un engrenage a chevrons (herringbone=true, helix_angle=25) de module 2, 24 dents, epaisseur 14 mm avec un alesage central de rayon 6 mm pose sur Z=0.' },
+    { label: 'Support smartphone', prompt: 'Cree un support de smartphone en ruban fin (p_largeur=58 mm min 40 max 90, p_trou=22 mm min 10 max 35) : 1) extrude_poly selon axis="Z" de longueur p_largeur pose sur Z=0 avec le profil 2D en [X, Y] : [[-40, -29], [36, -29], [40, -24], [40, -16], [37, -16], [37, -23], [33, -26.5], [-35, -26.5], [-12, 26], [-9, 26], [6, -1], [13, 3], [12, 5.5], [6, 2.5], [-7, 29], [-14, 29], [-40, -29]], 2) applique un fillet de 0.8 mm, 3) degage le passe-cable central entre les deux crochets avant en soustrayant par cut une box de taille [12, 14, p_largeur - 24] centree a [39, -20, p_largeur/2], 4) perce le trou rond arriere du cable avec un cylinder (axis="X", radius=p_trou/2, length=40, center=[-24, 0, p_largeur/2]) soustrait par cut.' },
+    { label: 'Organiseur / Bac', prompt: 'Un bac de rangement rectangulaire de 140 x 90 x 30 mm evide par shell (-2.5 mm) et divise en 3 compartiments egaux par 2 cloisons internes fusionnees par union.' },
+    { label: 'Boîtier PCB', prompt: 'Un boitier electronique de 100 x 70 x 28 mm avec coins arrondis (fillet 4 mm), evide par shell (-2 mm) et 4 entretoises cylindriques internes percees de diametre 6 mm et hauteur 8 mm.' },
+    { label: 'Équerre nervurée', prompt: 'Une equerre de fixation en L de 80 x 80 x 30 mm (epaisseur 6 mm) avec une nervure triangulaire centrale de renfort et 2 trous de fixation de 6 mm.' },
+    { label: 'Bride & moyeu', prompt: 'Une bride circulaire de diametre 100 mm et epaisseur 10 mm avec un moyeu central de diametre 36 mm et hauteur 28 mm traverse par un alesage de 16 mm, et 6 trous de fixation de 6 mm repartis en cercle.' }
+  ],
+  creative: [
+    { label: 'Vase Loft', prompt: 'Un vase design profile par loft selon Z de hauteur 140 mm (base rx=30 ry=30 a z=0, milieu rx=48 ry=38 a z=65, col rx=24 ry=24 a z=140) evide par shell d epaisseur -3 mm.' },
+    { label: 'Coupelle radiale', prompt: 'Une coupelle artistique formee par repetition radiale de 8 petales inclines (taper_box) autour d un socle circulaire de rayon 35 mm avec fillet de 2 mm.' },
+    { label: 'Support organique', prompt: 'Un support de smartphone ergonomique extrude selon un profil incline avec aretes douces (fillet 3 mm).' }
+  ],
+  sketch: [
+    { label: 'Extruder le contour', prompt: 'Extrude ce croquis 2D sur une hauteur de 12 mm en piece monobloc propre.' },
+    { label: 'Révolution / Vase', prompt: 'Utilise la silhouette de ce croquis pour creer un objet creux (shell -2.5 mm) de hauteur 100 mm.' },
+    { label: 'Pièce mécanique 2D', prompt: 'Reconstruis cette piece vue de dessus en 3D avec une epaisseur de 8 mm et des aretes chanfreinees.' }
+  ]
+};
+
+const sketchPad = $('sketchPad');
+const sctx = sketchPad.getContext('2d');
+function clearSketchPad() {
+  sctx.fillStyle = '#ffffff';
+  sctx.fillRect(0, 0, sketchPad.width, sketchPad.height);
+  sketchDirty = false;
+}
+clearSketchPad();
+
+function getSketchPos(e) {
+  const r = sketchPad.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    x: (clientX - r.left) * (sketchPad.width / r.width),
+    y: (clientY - r.top) * (sketchPad.height / r.height)
+  };
+}
+
+function startDraw(e) {
+  isDrawing = true;
+  sketchDirty = true;
+  const p = getSketchPos(e);
+  sctx.beginPath();
+  sctx.moveTo(p.x, p.y);
+}
+function moveDraw(e) {
+  if (!isDrawing) return;
+  if (e.cancelable) e.preventDefault();
+  const p = getSketchPos(e);
+  sctx.lineCap = 'round';
+  sctx.lineJoin = 'round';
+  sctx.lineWidth = sketchTool === 'eraser' ? 16 : 3;
+  sctx.strokeStyle = sketchTool === 'eraser' ? '#ffffff' : '#1c2933';
+  sctx.lineTo(p.x, p.y);
+  sctx.stroke();
+}
+function endDraw() { isDrawing = false; }
+
+sketchPad.addEventListener('mousedown', startDraw);
+sketchPad.addEventListener('mousemove', moveDraw);
+window.addEventListener('mouseup', endDraw);
+sketchPad.addEventListener('touchstart', startDraw, { passive: false });
+sketchPad.addEventListener('touchmove', moveDraw, { passive: false });
+window.addEventListener('touchend', endDraw);
+
+$('toolPen').onclick = () => { sketchTool = 'pen'; $('toolPen').classList.add('active'); $('toolEraser').classList.remove('active'); };
+$('toolEraser').onclick = () => { sketchTool = 'eraser'; $('toolEraser').classList.add('active'); $('toolPen').classList.remove('active'); };
+$('toolClear').onclick = clearSketchPad;
+$('btnSketchUpload').onclick = () => $('sketchImgInput').click();
+$('sketchImgInput').onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    clearSketchPad();
+    const ratio = Math.min(sketchPad.width / img.width, sketchPad.height / img.height);
+    const w = img.width * ratio, h = img.height * ratio;
+    sctx.drawImage(img, (sketchPad.width - w) / 2, (sketchPad.height - h) / 2, w, h);
+    sketchDirty = true;
+  };
+  img.src = URL.createObjectURL(file);
+  e.target.value = '';
+};
+
+function renderModeUI(mode) {
+  activeMode = mode;
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+  $('sketchBox').classList.toggle('open', mode === 'sketch');
+  $('promptTitle').textContent = mode === 'sketch' ? 'Instructions sur le croquis (optionnel)' : 'Description de la pièce';
+  
+  const row = $('presetsRow');
+  row.innerHTML = '';
+  (MODE_PRESETS[mode] || []).forEach(item => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'preset-chip';
+    b.textContent = item.label;
+    b.onclick = () => { $('promptInput').value = item.prompt; $('promptInput').focus(); };
+    row.appendChild(b);
+  });
+}
+
+document.querySelectorAll('.mode-tab').forEach(tab => {
+  tab.onclick = () => renderModeUI(tab.dataset.mode);
+});
+renderModeUI('industrial');
+
+
+function resizeCanvas() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.floor(r.width * dpr));
+  canvas.height = Math.max(1, Math.floor(r.height * dpr));
+  overlay.width = canvas.width;
+  overlay.height = canvas.height;
+  octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  drawScene();
+}
+window.addEventListener('resize', resizeCanvas);
+function projectToScreen(p, w, h) {
+  const maxSpan = meshBounds ? Math.max(meshBounds.dx, meshBounds.dy, meshBounds.dz, 20) : 120;
+  const scale = (Math.min(w, h) * 0.36 * camZoom) / maxSpan;
+  const zShift = meshBounds ? meshBounds.dz * 0.32 : 0;
+  const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
+  const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
+  const sx = (2 * scale) / w, syScr = (2 * scale) / h;
+  const tx = (2 * panX) / w, ty = -(2 * panY) / h - zShift * cp * syScr;
+
+  const x1 = p.x * cy - p.y * sy;
+  const y1 = p.x * sy + p.y * cy;
+  const ndcX = x1 * sx + tx;
+  const ndcY = (y1 * sp + p.z * cp) * syScr + ty;
+  return { sx: (ndcX + 1) * 0.5 * w, sy: (1 - ndcY) * 0.5 * h };
+}
+
+function findNearestVertex(mx, my) {
+  if (!meshVerts.length) return null;
+  const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight;
+  let best = null, bestDist = 22;
+  for (const v of meshVerts) {
+    const s = projectToScreen(v, w, h);
+    const d = Math.hypot(s.sx - mx, s.sy - my);
+    if (d < bestDist) { bestDist = d; best = v; }
+  }
+  return best;
+}
+
+function drawMeasureOverlay() {
+  const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight;
+  octx.clearRect(0, 0, w, h);
+  if (!measureMode && !measurePts.length) return;
+
+  const drawDot = (pt, fill) => {
+    const s = projectToScreen(pt, w, h);
+    octx.beginPath(); octx.arc(s.sx, s.sy, 5, 0, Math.PI * 2);
+    octx.fillStyle = fill; octx.fill();
+    octx.lineWidth = 2; octx.strokeStyle = '#ffffff'; octx.stroke();
+    return s;
+  };
+
+  if (measureMode && hoverPt) {
+    const hs = projectToScreen(hoverPt, w, h);
+    octx.beginPath(); octx.arc(hs.sx, hs.sy, 7, 0, Math.PI * 2);
+    octx.strokeStyle = '#e65100'; octx.lineWidth = 2; octx.stroke();
+  }
+
+  if (measurePts.length === 1) {
+    drawDot(measurePts.at(0), '#e65100');
+  } else if (measurePts.length === 2) {
+    const p1 = measurePts.at(0), p2 = measurePts.at(1);
+    const s1 = drawDot(p1, '#e65100');
+    const s2 = drawDot(p2, '#e65100');
+
+    octx.save();
+    octx.setLineDash(Array.of(5, 4));
+    octx.strokeStyle = '#e65100';
+    octx.lineWidth = 2;
+    octx.beginPath(); octx.moveTo(s1.sx, s1.sy); octx.lineTo(s2.sx, s2.sy); octx.stroke();
+    octx.restore();
+
+    const dx = Math.abs(p2.x - p1.x), dy = Math.abs(p2.y - p1.y), dz = Math.abs(p2.z - p1.z);
+    const dist = Math.hypot(dx, dy, dz);
+    const label = `${dist.toFixed(2)} mm  (ΔX:${dx.toFixed(1)} · ΔY:${dy.toFixed(1)} · ΔZ:${dz.toFixed(1)})`;
+
+    const mx = (s1.sx + s2.sx) * 0.5, my = (s1.sy + s2.sy) * 0.5 - 16;
+    octx.font = 'bold 12px system-ui, sans-serif';
+    const tw = octx.measureText(label).width + 16;
+    octx.fillStyle = 'rgba(28, 41, 51, 0.92)';
+    octx.beginPath(); octx.roundRect(mx - tw * 0.5, my - 12, tw, 24, 6); octx.fill();
+    octx.fillStyle = '#ffffff';
+    octx.textAlign = 'center'; octx.textBaseline = 'middle';
+    octx.fillText(label, mx, my);
+  }
+}
+
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('mousedown', e => {
+  dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+  lastX = e.clientX; lastY = e.clientY;
+});
+window.addEventListener('mouseup', () => { dragMode = null; });
+window.addEventListener('mousemove', e => {
+  if (measureMode && !dragMode) {
+    const r = canvas.getBoundingClientRect();
+    hoverPt = findNearestVertex(e.clientX - r.left, e.clientY - r.top);
+    drawMeasureOverlay();
+    return;
+  }
+  if (!dragMode) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  if (dragMode === 'orbit') {
+    camYaw -= dx * 0.0085;
+    camPitch = Math.max(-1.52, Math.min(1.52, camPitch - dy * 0.0085));
+  } else {
+    panX += dx; panY += dy;
+  }
+  lastX = e.clientX; lastY = e.clientY;
+  drawScene();
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  camZoom *= e.deltaY > 0 ? 0.9 : 1.11;
+  camZoom = Math.max(0.25, Math.min(18, camZoom));
+  drawScene();
+}, { passive: false });
+
+canvas.addEventListener('click', () => {
+  if (!measureMode || !hoverPt) return;
+  if (measurePts.length >= 2) measurePts = Array.of();
+  measurePts.push(hoverPt);
+  drawMeasureOverlay();
+});
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return Array.of(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+}
+
+function buildMvp(w, h, scale, zShift) {
+  const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
+  const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
+  const sx = (2 * scale) / w, syScr = (2 * scale) / h, sz = 0.0005;
+  const tx = (2 * panX) / w, ty = -(2 * panY) / h - zShift * cp * syScr;
+  return new Float32Array(Array.of(
+    cy * sx,  sy * sp * syScr, -sy * cp * sz, 0,
+   -sy * sx,  cy * sp * syScr, -cy * cp * sz, 0,
+    0,        cp * syScr,       sp * sz,      0,
+    tx,       ty,               0,            1
+  ));
+}
+
+function drawScene() {
+  const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight;
+  gl.clearColor(0.89, 0.93, 0.95, 1.0);
+  gl.enable(gl.DEPTH_TEST);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  const maxSpan = meshBounds ? Math.max(meshBounds.dx, meshBounds.dy, meshBounds.dz, 20) : 120;
+  const scale = (Math.min(w, h) * 0.36 * camZoom) / maxSpan;
+  const zShift = meshBounds ? meshBounds.dz * 0.32 : 0;
+  gl.uniformMatrix4fv(locMvp, false, buildMvp(w, h, scale, zShift));
+
+  gl.uniform1i(locFlat, 1);
+  gl.uniform3f(locColor, 0.72, 0.79, 0.84);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufGrid);
+  gl.enableVertexAttribArray(locPos);
+  gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
+  gl.disableVertexAttribArray(locNorm);
+  gl.drawArrays(gl.LINES, 0, gridVertCount);
+
+  if (triCount > 0) {
+    const rgb = hexToRgb(partColor);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);
+    gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufNorm);
+    gl.enableVertexAttribArray(locNorm);
+    gl.vertexAttribPointer(locNorm, 3, gl.FLOAT, false, 0, 0);
+
+    if (!wire) {
+      gl.enable(gl.POLYGON_OFFSET_FILL);
+      gl.polygonOffset(1.0, 1.0);
+      gl.uniform1i(locFlat, 0);
+      gl.uniform3f(locColor, rgb.at(0), rgb.at(1), rgb.at(2));
+      gl.drawArrays(gl.TRIANGLES, 0, triCount * 3);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+    }
+
+    if ((showEdges || wire) && edgeVertCount) {
+      gl.uniform1i(locFlat, 1);
+      gl.uniform3f(locColor, 0.08, 0.16, 0.22);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufEdge);
+      gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
+      gl.disableVertexAttribArray(locNorm);
+      gl.drawArrays(gl.LINES, 0, edgeVertCount);
+    }
+  }
+  drawMeasureOverlay();
+}
+function parseBinaryStl(buffer) {
+  const dv = new DataView(buffer);
+  const count = dv.getUint32(80, true);
+  const raw = Array.of();
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  let off = 84;
+  for (let i = 0; i < count; i++) {
+    const nx = dv.getFloat32(off, true), ny = dv.getFloat32(off + 4, true), nz = dv.getFloat32(off + 8, true);
+    const verts = Array.of();
+    for (let k = 0; k < 3; k++) {
+      const vo = off + 12 + k * 12;
+      const x = dv.getFloat32(vo, true), y = dv.getFloat32(vo + 4, true), z = dv.getFloat32(vo + 8, true);
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+      if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+      verts.push({ x, y, z });
+    }
+    raw.push({ v: verts, n: { x: nx, y: ny, z: nz } });
+    off += 50;
+  }
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  const posArr = new Float32Array(count * 9);
+  const normArr = new Float32Array(count * 9);
+  const edgeMap = new Map();
+  const vertMap = new Map();
+  const keyPt = p => `${Math.round(p.x * 100)},${Math.round(p.y * 100)},${Math.round(p.z * 100)}`;
+
+  for (let i = 0; i < count; i++) {
+    const t = raw.at(i);
+    const pts = t.v.map(p => ({ x: p.x - cx, y: p.y - cy, z: p.z - minZ }));
+    for (let k = 0; k < 3; k++) {
+      const idx = i * 9 + k * 3;
+      const p = pts.at(k);
+      posArr.set(Array.of(p.x, p.y, p.z), idx);
+      normArr.set(Array.of(t.n.x, t.n.y, t.n.z), idx);
+      const a = pts.at(k), b = pts.at((k + 1) % 3);
+      const ka = keyPt(a), kb = keyPt(b);
+      if (!vertMap.has(ka)) vertMap.set(ka, a);
+      const ek = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+      const list = edgeMap.get(ek);
+      if (list) list.push({ a, b, n: t.n });
+      else edgeMap.set(ek, Array.of({ a, b, n: t.n }));
+    }
+  }
+
+  const edgePts = Array.of();
+  for (const list of edgeMap.values()) {
+    if (list.length === 1 || (list.length === 2 && (list.at(0).n.x * list.at(1).n.x + list.at(0).n.y * list.at(1).n.y + list.at(0).n.z * list.at(1).n.z) < 0.86)) {
+      const e = list.at(0);
+      edgePts.push(e.a.x, e.a.y, e.a.z, e.b.x, e.b.y, e.b.z);
+    }
+  }
+
+  triCount = count;
+  meshVerts = Array.from(vertMap.values());
+  measurePts = Array.of();
+  hoverPt = null;
+  edgeVertCount = edgePts.length / 3;
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);
+  gl.bufferData(gl.ARRAY_BUFFER, posArr, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufNorm);
+  gl.bufferData(gl.ARRAY_BUFFER, normArr, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufEdge);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(edgePts), gl.STATIC_DRAW);
+
+  meshBounds = { dx: maxX - minX, dy: maxY - minY, dz: maxZ - minZ };
+  const span = Math.max(meshBounds.dx, meshBounds.dy, meshBounds.dz, 20);
+  const st = span > 160 ? 20 : 10;
+  rebuildGrid(Math.ceil((span * 0.95) / st) * st, st);
+  camYaw = -0.68; camPitch = -0.52; camZoom = 2.15; panX = 0; panY = 0;
+  drawScene();
+}
+
+let busy = false, activeContract = null, activeVersion = null, dirtyParams = false;
+let currentStl = null, currentStep = null, exportedVersion = null;
+const historyStack = Array.of();
+let historyIndex = -1;
+
+function setState(label, kind = '') {
+  const b = $('stateBadge');
+  b.textContent = label;
+  b.className = 'state-badge' + (kind ? ' state-' + kind : '');
+}
+
+function syncButtons() {
+  $('btnNew').disabled = busy;
+  $('btnModify').disabled = busy || !activeContract;
+  $('btnRebuild').disabled = busy || !activeContract || !dirtyParams;
+  $('btnUndo').disabled = busy || historyIndex <= 0;
+  $('btnRedo').disabled = busy || historyIndex >= historyStack.length - 1;
+  const canExport = !busy && currentStep && currentStl && exportedVersion === activeVersion && !dirtyParams;
+  $('btnStep').disabled = !canExport;
+  $('btnStl').disabled = !canExport;
+}
+
+function applySnapshot(snap) {
+  activeContract = snap.contract;
+  activeVersion = snap.version;
+  exportedVersion = snap.version;
+  dirtyParams = false;
+  currentStl = snap.stl_b64;
+  currentStep = snap.step_b64;
+  $('staleBanner').style.display = 'none';
+  $('jsonView').textContent = JSON.stringify(snap.resolved_plan, null, 2);
+  renderParams(snap.resolved_plan.params);
+  renderControls(snap.controls, snap.resolved_plan.assumptions);
+
+  const bin = atob(snap.stl_b64), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  parseBinaryStl(bytes.buffer);
+
+  const d = snap.controls.dimensions_mm;
+  $('dimBar').textContent = `Version ${snap.version} · Encombrement X/Y/Z : ${d.x} × ${d.y} × ${d.z} mm · Posé sur Z = 0`;
+  setState(`Version ${snap.version} — Acceptée`, 'ok');
+  syncButtons();
+}
+
+function nextVersionTag(ver) {
+  if (!ver) return 'v1.0';
+  const minor = Number(ver.split('.').at(1) || 0) + 1;
+  return 'v1.' + minor;
+}
+function renderParams(params) {
+  const list = $('paramsList');
+  list.replaceChildren();
+  if (!params || !params.length) { $('paramsSection').style.display = 'none'; return; }
+  $('paramsSection').style.display = 'block';
+  for (const p of params) {
+    const row = document.createElement('div');
+    row.className = 'param-row';
+    const lbl = document.createElement('span');
+    lbl.textContent = p.label; lbl.title = p.label;
+    const rng = document.createElement('input');
+    rng.className = 'param-range';
+    rng.type = 'range'; rng.min = p.min; rng.max = p.max; rng.step = p.step; rng.value = p.value ?? p.default;
+    const num = document.createElement('input');
+    num.className = 'param-num';
+    num.type = 'number'; num.min = p.min; num.max = p.max; num.step = p.step; num.value = p.value ?? p.default;
+    num.dataset.paramName = p.name;
+    const unit = document.createElement('span');
+    unit.textContent = p.unit === 'count' ? 'u.' : p.unit;
+    unit.style.color = '#5c6f7e';
+
+    const onEdit = val => {
+      rng.value = val; num.value = val;
+      dirtyParams = true;
+      setState('Paramètres modifiés, reconstruction nécessaire', 'warn');
+      syncButtons();
+    };
+    rng.oninput = () => onEdit(rng.value);
+    num.oninput = () => onEdit(num.value);
+    row.append(lbl, rng, num, unit);
+    list.append(row);
+  }
+}
+
+function readOverrides() {
+  const ov = {};
+  document.querySelectorAll('.param-num').forEach(inp => {
+    ov[inp.dataset.paramName] = Number(inp.value);
+  });
+  return ov;
+}
+
+function renderControls(controls, assumptions) {
+  const ul = $('controlsList');
+  ul.replaceChildren();
+  const items = Array.of();
+  if (controls) {
+    items.push(controls.controle_accepte ? 'Contrat JSON v1 valide' : 'Contrôle géométrique refusé');
+    items.push(`${controls.nombre_solides} solide vérifié (${controls.nombre_solides === 1 ? 'monobloc' : 'non monobloc'})`);
+    if (controls.dimensions_mm) {
+      const d = controls.dimensions_mm;
+      items.push(`Dimensions : ${d.x} × ${d.y} × ${d.z} mm`);
+    }
+    if (controls.volume_mm3) {
+      items.push(`Volume : ${controls.volume_mm3.toLocaleString('fr-FR')} mm³`);
+      const poidsPlen = (controls.volume_mm3 / 1000) * 1.24;
+      const poids20 = poidsPlen * 0.35; // coques + remplissage 20%
+      items.push(`Poids PLA HB3D estimé : ~${Math.max(1, Math.round(poids20))} g (20%) / ${Math.round(poidsPlen)} g (100%)`);
+    }
+  }
+  (assumptions || Array.of()).forEach(a => items.push('Hypothèse : ' + a));
+  items.push('Validation de fabrication : non effectuée');
+  items.forEach(txt => { const li = document.createElement('li'); li.textContent = txt; ul.append(li); });
+}
+
+async function runBuild(contract, overrides, nextVersion, promptText) {
+  setState('Construction en cours…');
+  const data = await apiPost('build', { contract, overrides, version_tag: nextVersion, prompt: promptText });
+  if (!data.ok) {
+    setState(data.stage === 'geometry_rejected' ? 'Construction refusée' : 'Description refusée', 'err');
+    $('assistantMsg').textContent = data.error;
+    if (data.controls) renderControls(data.controls, contract.assumptions);
+    if (triCount > 0) $('staleBanner').style.display = 'block';
+    return;
+  }
+  const snap = {
+    contract,
+    version: nextVersion,
+    resolved_plan: data.resolved_plan,
+    controls: data.controls,
+    stl_b64: data.stl_b64,
+    step_b64: data.step_b64,
+  };
+  historyStack.splice(historyIndex + 1);
+  historyStack.push(snap);
+  historyIndex = historyStack.length - 1;
+  applySnapshot(snap);
+}
+
+async function handleDesign(isModification) {
+  const prompt = $('promptInput').value.trim();
+  const hasSketch = (activeMode === 'sketch' && sketchDirty);
+  if ((!prompt && !hasSketch) || busy) return;
+
+  busy = true;
+  if (!isModification) {
+    activeContract = null; activeVersion = null; currentStl = null; currentStep = null;
+    $('paramsSection').style.display = 'none';
+  }
+  syncButtons();
+  setState('Génération en cours…');
+  try {
+  const payload = {
+      prompt,
+      current_contract: isModification ? activeContract : null,
+      mode: activeMode,
+      image_data: hasSketch ? sketchPad.toDataURL('image/png') : null
+    };
+    const data = await apiPost('interpret', payload);
+    if (data.status === 'clarification') {
+      setState('Clarification nécessaire', 'warn');
+      $('assistantMsg').textContent = data.message;
+      if (triCount > 0) $('staleBanner').style.display = 'block';
+    } else if (data.status === 'rejected') {
+      setState('Description refusée', 'err');
+      $('assistantMsg').textContent = data.message;
+      if (triCount > 0) $('staleBanner').style.display = 'block';
+    } else if (data.status === 'contract') {
+      $('assistantMsg').textContent = data.note || 'Contrat généré.';
+      const nextVer = isModification ? nextVersionTag(activeVersion) : 'v1.0';
+      await runBuild(data.contract, isModification ? readOverrides() : {}, nextVer, prompt || 'Croquis 2D');
+    }
+
+  } catch (e) {
+    setState('Tentative interrompue', 'err');
+    $('assistantMsg').textContent = e.message;
+    if (triCount > 0) $('staleBanner').style.display = 'block';
+  } finally {
+    busy = false;
+    syncButtons();
+  }
+}
+
+
+$('btnNew').onclick = () => handleDesign(false);
+$('btnModify').onclick = () => handleDesign(true);
+$('btnUndo').onclick = () => {
+  if (historyIndex > 0) {
+    historyIndex -= 1;
+    applySnapshot(historyStack.at(historyIndex));
+    $('assistantMsg').textContent = `Retour à la version ${activeVersion}.`;
+  }
+};
+$('btnRedo').onclick = () => {
+  if (historyIndex < historyStack.length - 1) {
+    historyIndex += 1;
+    applySnapshot(historyStack.at(historyIndex));
+    $('assistantMsg').textContent = `Rétablissement de la version ${activeVersion}.`;
+  }
+};
+$('btnRebuild').onclick = async () => {
+  if (!activeContract || busy) return;
+  busy = true; syncButtons();
+  try {
+    await runBuild(activeContract, readOverrides(), nextVersionTag(activeVersion), $('promptInput').value.trim());
+  } finally {
+    busy = false; syncButtons();
+  }
+};
+
+function downloadB64(b64, filename) {
+  const bin = atob(b64), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob(Array.of(bytes), { type: 'application/octet-stream' }));
+  const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+$('btnStep').onclick = () => downloadB64(currentStep, `HB3D_${activeVersion}.step`);
+$('btnStl').onclick = () => downloadB64(currentStl, `HB3D_${activeVersion}.stl`);
+function parseAsciiStl(text) {
+  const lines = text.split(/\r?\n/);
+  const tris = Array.of();
+  let curNorm = { x: 0, y: 0, z: 1 }, curVerts = Array.of();
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (line.startsWith('facet normal')) {
+      const p = line.split(/\s+/);
+      curNorm = { x: Number(p.at(2)), y: Number(p.at(3)), z: Number(p.at(4)) };
+      curVerts = Array.of();
+    } else if (line.startsWith('vertex')) {
+      const p = line.split(/\s+/);
+      curVerts.push({ x: Number(p.at(1)), y: Number(p.at(2)), z: Number(p.at(3)) });
+    } else if (line.startsWith('endfacet') && curVerts.length === 3) {
+      tris.push({ n: curNorm, v: curVerts });
+    }
+  }
+  const buf = new ArrayBuffer(84 + tris.length * 50);
+  const dv = new DataView(buf);
+  dv.setUint32(80, tris.length, true);
+  let off = 84;
+  for (const t of tris) {
+    dv.setFloat32(off, t.n.x, true); dv.setFloat32(off + 4, t.n.y, true); dv.setFloat32(off + 8, t.n.z, true);
+    for (let k = 0; k < 3; k++) {
+      const v = t.v.at(k), vo = off + 12 + k * 12;
+      dv.setFloat32(vo, v.x, true); dv.setFloat32(vo + 4, v.y, true); dv.setFloat32(vo + 8, v.z, true);
+    }
+    off += 50;
+  }
+  return buf;
+}
+
+$('btnImport').onclick = () => $('fileImport').click();
+$('fileImport').onchange = async e => {
+  const file = e.target.files.item(0);
+  if (!file) return;
+  const name = file.name.toLowerCase();
+  activeContract = null; activeVersion = null; currentStep = null; dirtyParams = false;
+  $('paramsSection').style.display = 'none';
+  $('staleBanner').style.display = 'none';
+
+  if (name.endsWith('.stl')) {
+    const ab = await file.arrayBuffer();
+    const head = new TextDecoder().decode(new Uint8Array(ab, 0, Math.min(80, ab.byteLength)));
+    const isAscii = head.trim().startsWith('solid') && ab.byteLength !== (84 + new DataView(ab).getUint32(80, true) * 50);
+    const binBuf = isAscii ? parseAsciiStl(await file.text()) : ab;
+    parseBinaryStl(binBuf);
+    const bytes = new Uint8Array(binBuf);
+    let binStr = '';
+    for (let i = 0; i < bytes.length; i++) binStr += String.fromCharCode(bytes.at(i));
+    currentStl = btoa(binStr);
+    activeVersion = 'import'; exportedVersion = 'import';
+    const d = { x: Math.round(meshBounds.dx * 100) / 100, y: Math.round(meshBounds.dy * 100) / 100, z: Math.round(meshBounds.dz * 100) / 100 };
+    renderControls({ controle_accepte: true, nombre_solides: 1, dimensions_mm: d }, Array.of(`Fichier STL importé : ${file.name}`));
+    $('dimBar').textContent = `Import STL (${file.name}) · Encombrement X/Y/Z : ${d.x} × ${d.y} × ${d.z} mm · Posé sur Z = 0`;
+    $('assistantMsg').textContent = `Fichier "${file.name}" chargé en visualisation et mesure (non paramétrique).`;
+    setState('STL importé — Visualisation', 'ok');
+    syncButtons();
+  } else if (name.endsWith('.step') || name.endsWith('.stp')) {
+    setState('Import STEP en cours…');
+    const ab = await file.arrayBuffer();
+    const bytes = new Uint8Array(ab);
+    let binStr = '';
+    for (let i = 0; i < bytes.length; i++) binStr += String.fromCharCode(bytes.at(i));
+    const res = await fetch('/api/import_step', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ step_b64: btoa(binStr) })
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      setState('Import refusé', 'err');
+      $('assistantMsg').textContent = data.error;
+      syncButtons();
+      return;
+    }
+    const bin = atob(data.stl_b64), stlBytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) stlBytes[i] = bin.charCodeAt(i);
+    parseBinaryStl(stlBytes.buffer);
+    currentStl = data.stl_b64; currentStep = btoa(binStr);
+    activeVersion = 'import'; exportedVersion = 'import';
+    renderControls(data.controls, Array.of(`Fichier STEP importé : ${file.name}`));
+    const d = data.controls.dimensions_mm;
+    $('dimBar').textContent = `Import STEP (${file.name}) · Encombrement X/Y/Z : ${d.x} × ${d.y} × ${d.z} mm · Posé sur Z = 0`;
+    $('assistantMsg').textContent = `Fichier "${file.name}" importé via CadQuery (${data.controls.nombre_solides} solide).`;
+    setState('STEP importé — Visualisation', 'ok');
+    syncButtons();
+  }
+  e.target.value = '';
+};
+
+$('btnWire').onclick = () => { wire = !wire; $('btnWire').classList.toggle('primary', wire); drawScene(); };
+$('btnEdges').onclick = () => { showEdges = !showEdges; $('btnEdges').classList.toggle('primary', showEdges); drawScene(); };
+$('btnViewIso').onclick = () => { camYaw = -0.68; camPitch = -0.52; camZoom = 2.15; panX = 0; panY = 0; drawScene(); };
+$('btnViewTop').onclick = () => { camYaw = 0; camPitch = -1.52; camZoom = 2.15; panX = 0; panY = 0; drawScene(); };
+$('btnViewFront').onclick = () => { camYaw = 0; camPitch = -0.04; camZoom = 2.15; panX = 0; panY = 0; drawScene(); };
+$('btnMeasure').onclick = () => {
+  measureMode = !measureMode;
+  $('btnMeasure').classList.toggle('primary', measureMode);
+  canvas.style.cursor = measureMode ? 'crosshair' : 'grab';
+  if (!measureMode) { measurePts = Array.of(); hoverPt = null; }
+  drawMeasureOverlay();
+};
+let animActive = false, animReq = null;
+function animLoop() {
+  if (!animActive) return;
+  camYaw -= 0.015;
+  drawScene();
+  animReq = requestAnimationFrame(animLoop);
+}
+$('btnAnim').onclick = () => {
+  animActive = !animActive;
+  $('btnAnim').classList.toggle('primary', animActive);
+  $('btnAnim').textContent = animActive ? '⏸ Pause' : '▶ Animer';
+  if (animActive) animLoop();
+  else if (animReq) cancelAnimationFrame(animReq);
+};
+document.querySelectorAll('.swatch').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.swatch').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    partColor = btn.dataset.col;
+    drawScene();
+  };
+});
+$('labToggle').onchange = e => $('labBox').classList.toggle('open', e.target.checked);
+$('btnHelp').onclick = () => alert('Navigation 3D : Clic gauche = rotation 360 | Clic droit = deplacer | Molette = zoom | Regle = clic sur 2 sommets');
+
+resizeCanvas();
+requestAnimationFrame(resizeCanvas);
+syncButtons();
+$('customColor').oninput = e => {
+  document.querySelectorAll('.swatch').forEach(b => b.classList.remove('active'));
+  partColor = e.target.value;
+  drawScene();
+};
+
+document.querySelectorAll('.swatch').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.swatch').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    partColor = btn.dataset.col;
+    $('customColor').value = partColor;
+    drawScene();
+  };
+});
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+  if (e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); $('btnUndo').click(); }
+  if (e.ctrlKey && e.key.toLowerCase() === 'y') { e.preventDefault(); $('btnRedo').click(); }
+  if (e.key === 'Escape' && measureMode) { $('btnMeasure').click(); }
+});
+
+</script>
+</body>
+</html>
