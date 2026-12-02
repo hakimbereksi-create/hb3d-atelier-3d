@@ -294,21 +294,19 @@
 </div>
 
 <script>
-const XAMPP_API_URL = 'https://ngrok-free.dev';
+const XAMPP_API_URL = 'https://unamusable-nonacidic-wilfred.ngrok-free.dev/atelier/api.php';
 const IS_GITHUB = window.location.hostname.includes('github.io');
 
 async function apiPost(action, payload) {
   const url = IS_GITHUB ? `${XAMPP_API_URL}?action=${action}` : `/api/${action}`;
   const res = await fetch(url, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'ngrok-skip-browser-warning': 'true'
-    },
+    headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
     body: JSON.stringify(payload)
   });
   return res.json();
 }
+
 
 const $ = id => document.getElementById(id);
 
