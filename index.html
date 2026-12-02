@@ -17,12 +17,11 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      background: var(--hb3d-bg);
-      color: var(--hb3d-text);
-      line-height: 1.5;
+      font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #1e242b;
+      background: transparent;
+      margin: 0;
     }
-
     /* En-tête léger cohérent avec hb3d.fr */
     .topbar {
       max-width: 1140px;
@@ -75,17 +74,20 @@
       padding: 0 24px;
       text-align: center;
     }
-    h1 {
-      font-size: clamp(24px, 3vw, 32px);
-      font-weight: 00;
-      letter-spacing: -0.02em;
-      margin-bottom: 10px;
+    .hero h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #1a1d20;
+      margin: 0 0 10px;
     }
     .hero-lead {
-      font-size: 15px;
-      color: var(--hb3d-muted);
-      max-width: 640px;
-      margin: 0 auto 22px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.98rem;
+      color: #555e68;
+      max-width: 680px;
+      margin: 0 auto 18px;
     }
     .red-divider {
       height: 2px;
@@ -165,9 +167,11 @@
     }
 
     .card-title {
-      font-size: 21px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.15rem;
       font-weight: 700;
-      margin-bottom: 14px;
+      letter-spacing: 0.02em;
+      color: #1a1d20;
     }
 
     .card-icon {
@@ -261,6 +265,9 @@
     }
   </style>
 </head>
+<link rel="preconnect" href="https://googleapis.com">
+<link rel="preconnect" href="https://gstatic.com" crossorigin>
+<link href="https://googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Orbitron:wght@600;700&display=swap" rel="stylesheet">
 <body>
 
   <main class="hero">
