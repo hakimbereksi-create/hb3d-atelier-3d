@@ -556,7 +556,6 @@ let isDrawing = false;
 const MODE_PRESETS = {
   industrial: [
     { label: 'Engrenage chevrons', prompt: 'Un engrenage a chevrons (herringbone=true, helix_angle=25) de module 2, 24 dents, epaisseur 14 mm avec un alesage central de rayon 6 mm pose sur Z=0.' },
-    { label: 'Support smartphone', prompt: 'Cree un support de smartphone en ruban fin (p_largeur=58 mm min 40 max 90, p_trou=22 mm min 10 max 35) : 1) extrude_poly selon axis="Z" de longueur p_largeur pose sur Z=0 avec le profil 2D en [X, Y] : [[-40, -29], [36, -29], [40, -24], [40, -16], [37, -16], [37, -23], [33, -26.5], [-35, -26.5], [-12, 26], [-9, 26], [6, -1], [13, 3], [12, 5.5], [6, 2.5], [-7, 29], [-14, 29], [-40, -29]], 2) applique un fillet de 0.8 mm, 3) degage le passe-cable central entre les deux crochets avant en soustrayant par cut une box de taille [12, 14, p_largeur - 24] centree a [39, -20, p_largeur/2], 4) perce le trou rond arriere du cable avec un cylinder (axis="X", radius=p_trou/2, length=40, center=[-24, 0, p_largeur/2]) soustrait par cut.' },
     { label: 'Organiseur / Bac', prompt: 'Un bac de rangement rectangulaire de 140 x 90 x 30 mm evide par shell (-2.5 mm) et divise en 3 compartiments egaux par 2 cloisons internes fusionnees par union.' },
     { label: 'Boîtier PCB', prompt: 'Un boitier electronique de 100 x 70 x 28 mm avec coins arrondis (fillet 4 mm), evide par shell (-2 mm) et 4 entretoises cylindriques internes percees de diametre 6 mm et hauteur 8 mm.' },
     { label: 'Équerre nervurée', prompt: 'Une equerre de fixation en L de 80 x 80 x 30 mm (epaisseur 6 mm) avec une nervure triangulaire centrale de renfort et 2 trous de fixation de 6 mm.' },
@@ -565,8 +564,7 @@ const MODE_PRESETS = {
   creative: [
     { label: 'Vase Loft', prompt: 'Un vase design profile par loft selon Z de hauteur 140 mm (base rx=30 ry=30 a z=0, milieu rx=48 ry=38 a z=65, col rx=24 ry=24 a z=140) evide par shell d epaisseur -3 mm.' },
     { label: 'Coupelle radiale', prompt: 'Une coupelle artistique formee par repetition radiale de 8 petales inclines (taper_box) autour d un socle circulaire de rayon 35 mm avec fillet de 2 mm.' },
-    { label: 'Support organique', prompt: 'Un support de smartphone ergonomique extrude selon un profil incline avec aretes douces (fillet 3 mm).' }
-  ],
+   ],
   sketch: [
     { label: 'Extruder le contour', prompt: 'Extrude ce croquis 2D sur une hauteur de 12 mm en piece monobloc propre.' },
     { label: 'Révolution / Vase', prompt: 'Utilise la silhouette de ce croquis pour creer un objet creux (shell -2.5 mm) de hauteur 100 mm.' },
