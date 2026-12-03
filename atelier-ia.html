@@ -796,6 +796,66 @@ function drawRevAxisLine() {
   const cx = sketchPad.width / 2;
   sctx.save();
   sctx.strokeStyle = '#d92b2b';
+  sctx.fillStyle = '#d92b2b';
+  sctx.lineWidth = 2;
+  sctx.setLineDash([8, 6]);
+  sctx.beginPath();
+  sctx.moveTo(cx, 18);
+  sctx.lineTo(cx, sketchPad.height - 8);
+  sctx.stroke();
+
+  // Petite étiquette "Axe Z (360°)" en haut de l'axe pour guider l'utilisateur et l'IA
+  sctx.setLineDash([]);
+  sctx.font = 'bold 11px sans-serif';
+  sctx.fillText('↻ Axe Z', cx + 6, 16);
+  sctx.restore();
+}
+
+function getPromptTextarea() {
+  return document.querySelector('aside textarea');
+}
+
+const REV_INSTRUCTION =
+  "Révolution complète à 360° autour de l'axe vertical Z (ligne pointillée rouge centrale) du demi-profil complet dessiné à droite de l'axe (un seul solide de révolution symétrique autour de Z, posé sur Z=0).";
+
+if ($('toolAxis')) {
+  $('toolAxis').onclick = () => {
+    hasRevAxis = !hasRevAxis;
+    $('toolAxis').classList.toggle('active', hasRevAxis);
+    const ta = getPromptTextarea();
+    if (hasRevAxis) {
+      drawRevAxisLine();
+      if (ta && !ta.value.includes('Révolution complète à 360°')) {
+        ta.value = REV_INSTRUCTION;
+      }
+    } else {
+      if (ta && ta.value === REV_INSTRUCTION) ta.value = '';
+    }
+  };
+}
+
+// Garantit que la consigne d'axe vertical Z est toujours envoyée si l'axe rouge est actif
+if ($('btnNew')) {
+  $('btnNew').addEventListener('click', () => {
+    if (hasRevAxis) {
+      const ta = getPromptTextarea();
+      if (ta && !ta.value.includes('Révolution complète à 360°')) {
+        ta.value = (ta.value ? ta.value + ' — ' : '') + REV_INSTRUCTION;
+      }
+    }
+  }, true);
+}
+
+$('toolClear').onclick = () => {
+  clearSketchPad();
+  if (hasRevAxis) drawRevAxisLine();
+};
+
+
+function drawRevAxisLine() {
+  const cx = sketchPad.width / 2;
+  sctx.save();
+  sctx.strokeStyle = '#d92b2b';
   sctx.lineWidth = 2;
   sctx.setLineDash([8, 6]);
   sctx.beginPath();
