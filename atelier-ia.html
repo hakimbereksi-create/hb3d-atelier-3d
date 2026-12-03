@@ -439,6 +439,14 @@
         <button id="btnViewFront">Face</button>
         <div class="sep"></div>
         <button id="btnMeasure" title="Mesurer la distance entre 2 points">📏 Mesure</button>
+        <div class="sep"></div>
+        <button id="btnClip" title="Coupe transversale pour voir l'intérieur">✂️ Coupe</button>
+        <select id="clipAxis" style="display:none;font-size:11px;padding:3px 4px;border-radius:6px;border:1px solid var(--border);background:#fff;">
+        <option value="0">X</option>
+        <option value="1">Y</option>
+        <option value="2" selected>Z</option>
+        </select>
+        <input id="clipSlider" type="range" min="0" max="100" value="55" style="display:none;width:72px;accent-color:var(--primary);cursor:pointer;">
         <button id="btnAnim" title="Rotation continue 360°">▶ Animer</button>
         <div class="sep"></div>
         <button class="swatch active" data-col="#b8c0c8" style="background:#b8c0c8" title="PLA Gris HB3D"></button>
@@ -493,25 +501,36 @@ const VS = `
   attribute vec3 aNorm;
   uniform mat4 uMvp;
   varying vec3 vNorm;
+  varying vec3 vWorldPos;
   void main() {
     vNorm = aNorm;
+    vWorldPos = aPos;
     gl_Position = uMvp * vec4(aPos, 1.0);
   }
 `;
 const FS = `
   precision mediump float;
   varying vec3 vNorm;
+  varying vec3 vWorldPos;
   uniform vec3 uColor;
   uniform bool uFlat;
+  uniform int uClipAxis;
+  uniform float uClipVal;
   void main() {
+    if (uClipAxis == 0 && vWorldPos.x > uClipVal) discard;
+    if (uClipAxis == 1 && vWorldPos.y > uClipVal) discard;
+    if (uClipAxis == 2 && vWorldPos.z > uClipVal) discard;
+
     if (uFlat) { gl_FragColor = vec4(uColor, 1.0); return; }
     vec3 n = normalize(vNorm);
+    if (!gl_FrontFacing) n = -n;
     float topKey = max(0.0, dot(n, normalize(vec3(0.45, -0.50, 0.74))));
     float sideFill = max(0.0, dot(n, normalize(vec3(-0.65, 0.45, 0.35))));
     float bottomFill = max(0.0, dot(n, normalize(vec3(0.20, 0.35, -0.85))));
     float spec = pow(topKey, 18.0) * 0.24;
     float lum = 0.40 + topKey * 0.56 + sideFill * 0.22 + bottomFill * 0.28;
-    gl_FragColor = vec4(min(vec3(1.0), uColor * lum + vec3(spec)), 1.0);
+    vec3 baseCol = gl_FrontFacing ? uColor : uColor * 0.72;
+    gl_FragColor = vec4(min(vec3(1.0), baseCol * lum + vec3(spec)), 1.0);
   }
 `;
 
@@ -531,6 +550,9 @@ const locNorm = gl.getAttribLocation(prog, 'aNorm');
 const locMvp = gl.getUniformLocation(prog, 'uMvp');
 const locColor = gl.getUniformLocation(prog, 'uColor');
 const locFlat = gl.getUniformLocation(prog, 'uFlat');
+const locClipAxis = gl.getUniformLocation(prog, 'uClipAxis');
+const locClipVal = gl.getUniformLocation(prog, 'uClipVal');
+let clipEnabled = false, clipAxis = 2, clipPct = 55;
 
 const bufPos = gl.createBuffer(), bufNorm = gl.createBuffer();
 const bufEdge = gl.createBuffer(), bufGrid = gl.createBuffer();
@@ -888,6 +910,8 @@ function drawScene() {
   const zShift = meshBounds ? meshBounds.dz * 0.32 : 0;
   gl.uniformMatrix4fv(locMvp, false, buildMvp(w, h, scale, zShift));
 
+  // 1. Grille (jamais coupée)
+  gl.uniform1i(locClipAxis, -1);
   gl.uniform1i(locFlat, 1);
   gl.uniform3f(locColor, 0.72, 0.79, 0.84);
   gl.bindBuffer(gl.ARRAY_BUFFER, bufGrid);
@@ -897,6 +921,24 @@ function drawScene() {
   gl.drawArrays(gl.LINES, 0, gridVertCount);
 
   if (triCount > 0) {
+    // 2. Activation du plan de coupe AVANT de dessiner la pièce et ses arêtes
+    if (clipEnabled && meshBounds) {
+      const minX = meshBounds.minX ?? (meshBounds.min ? meshBounds.min[0] : -meshBounds.dx / 2);
+      const maxX = meshBounds.maxX ?? (meshBounds.max ? meshBounds.max[0] :  meshBounds.dx / 2);
+      const minY = meshBounds.minY ?? (meshBounds.min ? meshBounds.min[1] : -meshBounds.dy / 2);
+      const maxY = meshBounds.maxY ?? (meshBounds.max ? meshBounds.max[1] :  meshBounds.dy / 2);
+      const minZ = meshBounds.minZ ?? (meshBounds.min ? meshBounds.min[2] : 0);
+      const maxZ = meshBounds.maxZ ?? (meshBounds.max ? meshBounds.max[2] : meshBounds.dz);
+
+      const mins = [minX, minY, minZ];
+      const maxs = [maxX, maxY, maxZ];
+      const cut = mins[clipAxis] + (maxs[clipAxis] - mins[clipAxis]) * (clipPct / 100);
+      gl.uniform1i(locClipAxis, clipAxis);
+      gl.uniform1f(locClipVal, cut);
+    } else {
+      gl.uniform1i(locClipAxis, -1);
+    }
+
     const rgb = hexToRgb(partColor);
     gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);
     gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
@@ -923,6 +965,8 @@ function drawScene() {
     }
   }
   drawMeasureOverlay();
+}
+
 }
 function parseBinaryStl(buffer) {
   const dv = new DataView(buffer);
@@ -1318,6 +1362,17 @@ $('btnMeasure').onclick = () => {
   if (!measureMode) { measurePts = Array.of(); hoverPt = null; }
   drawMeasureOverlay();
 };
+
+$('btnClip').onclick = () => {
+  clipEnabled = !clipEnabled;
+  $('btnClip').classList.toggle('primary', clipEnabled);
+  $('clipAxis').style.display = clipEnabled ? 'inline-block' : 'none';
+  $('clipSlider').style.display = clipEnabled ? 'inline-block' : 'none';
+  drawScene();
+};
+$('clipAxis').onchange = e => { clipAxis = parseInt(e.target.value, 10); drawScene(); };
+$('clipSlider').oninput = e => { clipPct = parseFloat(e.target.value); drawScene(); };
+
 let animActive = false, animReq = null;
 function animLoop() {
   if (!animActive) return;
