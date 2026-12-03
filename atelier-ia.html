@@ -467,11 +467,6 @@
         <button type="button" class="mode-tab active" data-mode="industrial">⚙️ Industriel</button>
         <button type="button" class="mode-tab" data-mode="creative">🎨 Créatif</button>
         <button type="button" class="mode-tab" data-mode="sketch">✏️ Image / Croquis</button>
-        <button type="button" id="toolPen" class="sketch-tool-btn active" title="Crayon à main levée">✏️ Crayon</button>
-        <button type="button" id="toolRect" class="sketch-tool-btn" title="Rectangle / Carré">▭ Rectangle</button> 
-        <button type="button" id="toolCircle" class="sketch-tool-btn" title="Cercle / Perçage">◯ Cercle</button> 
-        <button type="button" id="toolEraser" class="sketch-tool-btn" title="Gomme">🧽 Gomme</button>
-        <button type="button" id="toolClear" class="sketch-tool-btn" title="Tout effacer">🗑️ Effacer</button>
       </div>
 
       <div>
@@ -484,10 +479,14 @@
         <!-- Bloc-notes de dessin à main levée (Mode Image / Croquis) -->
         <div id="sketchBox" class="sketch-box">
           <div class="sketch-tools">
-            <div>
-              <button type="button" id="toolPen" class="active" title="Crayon noir">✏️ Crayon</button>
-              <button type="button" id="toolEraser" title="Gomme blanche">🧽 Gomme</button>
-              <button type="button" id="toolClear" title="Tout effacer">🗑️ Effacer</button>
+            <div class="sketch-toolbar" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;">
+             <button type="button" id="toolPen" class="sketch-tool-btn active" title="Crayon à main levée">✏️ Crayon</button>
+             <button type="button" id="toolLine" class="sketch-tool-btn" title="Ligne droite">📏 Ligne</button>
+             <button type="button" id="toolRect" class="sketch-tool-btn" title="Rectangle / Carré">▭ Rectangle</button>
+             <button type="button" id="toolCircle" class="sketch-tool-btn" title="Cercle / Perçage">◯ Cercle</button>
+             <button type="button" id="toolEraser" class="sketch-tool-btn" title="Gomme">🧽 Gomme</button>
+             <button type="button" id="toolClear" class="sketch-tool-btn" title="Tout effacer">🗑️ Effacer</button>
+             <input type="file" id="sketchImgInput" accept="image/*" style="display:none">
             </div>
             <div>
               <input type="file" id="sketchImgInput" accept="image/*" style="display:none">
