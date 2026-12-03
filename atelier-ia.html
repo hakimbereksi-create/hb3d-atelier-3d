@@ -174,6 +174,162 @@
     width: 100%; height: 170px; background: #ffffff; border: 1px solid #b8c6d1;
     border-radius: 6px; cursor: crosshair; touch-action: none;
   }
+
+  /* =========================================================
+   ADAPTATION SMARTPHONE & TABLETTE (Responsive < 900px)
+   ========================================================= */
+@media (max-width: 900px) {
+  body {
+    padding: 0;
+    align-items: stretch;
+    background: var(--bg);
+  }
+
+  .app-frame {
+    width: 100%;
+    height: auto;
+    min-height: 100vh;
+    max-height: none;
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  /* Header multi-lignes propre */
+  header {
+    height: auto;
+    min-height: 48px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .head-left {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .brand {
+    font-size: 14.5px;
+  }
+
+  /* Bouton "Retour aux options" pleine largeur sur mobile */
+  header > a {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    margin: 2px 0 0 !important;
+    font-size: 12px !important;
+    padding: 7px 10px !important;
+  }
+
+  .exports {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .exports button,
+  .exports label {
+    flex: 1 1 auto;
+    text-align: center;
+    font-size: 11.5px;
+    padding: 7px 8px;
+  }
+
+  /* Passage de l'espace de travail en colonne verticale */
+  .workspace {
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  /* Barre d'icônes (icon-rail) transformée en barre horizontale */
+  .icon-rail {
+    width: 100%;
+    flex-direction: row;
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding: 6px 12px;
+    gap: 8px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Viewer 3D placé EN HAUT sur mobile pour voir la pièce immédiatement */
+  .viewer-wrap {
+    order: -1;
+    flex: none;
+    width: 100%;
+    height: 48vh;
+    min-height: 290px;
+    max-height: 420px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  canvas {
+    touch-action: none; /* Rotation & zoom au doigt sans scroller la page */
+  }
+
+  /* Panneau de description & paramètres en pleine largeur sous le viewer */
+  aside {
+    width: 100%;
+    max-height: none;
+    overflow-y: visible;
+    border-right: none;
+    padding: 12px;
+  }
+
+  /* Barre d'outils (Vues + Couleurs) défilable horizontalement sans chevauchement */
+  .toolbar {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    max-width: calc(100% - 16px);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 6px;
+  }
+
+  /* Barre Annuler / Rétablir déplacée en bas à droite du viewer */
+  .history-bar {
+    top: auto;
+    bottom: 44px;
+    right: 8px;
+    padding: 4px 6px;
+  }
+
+  .stale-banner {
+    top: 48px;
+    left: 8px;
+    right: 8px;
+    font-size: 11.5px;
+    padding: 6px 10px;
+  }
+
+  .bottom-bar {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    font-size: 11px;
+    padding: 5px 9px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Sliders de paramètres adaptés aux écrans étroits (360px - 430px) */
+  .param-row {
+    grid-template-columns: 95px 1fr 56px 24px;
+    gap: 6px;
+  }
+
+  /* Boutons d'action plus confortables au doigt */
+  button {
+    min-height: 36px;
+  }
+}
+
 </style>
 </head>
 <body>
