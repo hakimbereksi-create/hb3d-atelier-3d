@@ -434,22 +434,23 @@
 
     <div class="exports">
       <input type="file" id="fileImport" accept=".stl,.step,.stp" style="display:none">
-      <a href="index.html" title="Revenir au choix : Devis STL ou Atelier 3D IA"
+      <a href="https://hb3d.fr"
+         onclick="if (history.length > 1) { event.preventDefault(); history.back(); }"
+         target="_top"
+         class="btn-back"
          style="margin:0 auto;display:inline-flex;align-items:center;gap:8px;background:#1e242b;color:#ffffff;text-decoration:none;font-weight:600;font-size:12.5px;padding:7px 15px;border-radius:8px;border:1px solid #1e242b;box-shadow:0 2px 6px rgba(0,0,0,0.12);white-space:nowrap;transition:background 0.2s;"
          onmouseover="this.style.background='#d92b2b';this.style.borderColor='#d92b2b';"
          onmouseout="this.style.background='#1e242b';this.style.borderColor='#1e242b';">
-         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-         <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-         <polyline points="9 22 9 12 15 12 15 22"/>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
         </svg>
         <span>Retour aux options (Devis / Création)</span>
-        </a>
+      </a>
       <button id="btnImport">Importer STL / STEP</button>
       <button id="btnStep" disabled>Télécharger STEP</button>
       <button id="btnStl" disabled>Télécharger STL</button>
     </div>
-
-  </header>
 
   <div class="workspace">
     <nav class="icon-rail" aria-label="Navigation">
