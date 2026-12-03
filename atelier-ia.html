@@ -484,6 +484,7 @@
              <button type="button" id="toolLine" class="sketch-tool-btn" title="Ligne droite">📏 Ligne</button>
              <button type="button" id="toolRect" class="sketch-tool-btn" title="Rectangle / Carré">▭ Rectangle</button>
              <button type="button" id="toolCircle" class="sketch-tool-btn" title="Cercle / Perçage">◯ Cercle</button>
+             <button type="button" id="toolAxis" class="sketch-tool-btn" title="Afficher l'axe de révolution vertical pour vases et pièces tournées">🔄 Axe rév.</button>
              <button type="button" id="toolEraser" class="sketch-tool-btn" title="Gomme">🧽 Gomme</button>
              <button type="button" id="toolClear" class="sketch-tool-btn" title="Tout effacer">🗑️ Effacer</button>
              <input type="file" id="sketchImgInput" accept="image/*" style="display:none">
@@ -499,6 +500,8 @@
         <div class="btn-row">
           <button id="btnNew" class="primary">Nouvelle conception</button>
           <button id="btnModify" disabled>Modifier cette version</button>
+          <button type="button" id="btnQuickChamfer" class="btn-secondary" title="Ajouter un chanfrein de 1,5 mm sur les arêtes de la pièce actuelle">📐 Chanfrein</button>
+
         </div>
       </div>
 
@@ -786,6 +789,55 @@ if ($('toolRect')) $('toolRect').onclick = () => setSketchTool('rect', 'toolRect
 if ($('toolCircle')) $('toolCircle').onclick = () => setSketchTool('circle', 'toolCircle');
 $('toolEraser').onclick = () => setSketchTool('eraser', 'toolEraser');
 $('toolClear').onclick = clearSketchPad;
+
+let hasRevAxis = false;
+
+function drawRevAxisLine() {
+  const cx = sketchPad.width / 2;
+  sctx.save();
+  sctx.strokeStyle = '#d92b2b';
+  sctx.lineWidth = 2;
+  sctx.setLineDash([8, 6]);
+  sctx.beginPath();
+  sctx.moveTo(cx, 8);
+  sctx.lineTo(cx, sketchPad.height - 8);
+  sctx.stroke();
+  sctx.restore();
+}
+
+if ($('toolAxis')) {
+  $('toolAxis').onclick = () => {
+    hasRevAxis = !hasRevAxis;
+    $('toolAxis').classList.toggle('active', hasRevAxis);
+    if (hasRevAxis) {
+      drawRevAxisLine();
+      const promptEl = $('promptInput') || $('prompt');
+      if (promptEl && !promptEl.value.includes('révolution')) {
+        promptEl.value = (promptEl.value ? promptEl.value + '. ' : '') +
+          'Révolution à 360° du demi-profil dessiné à droite de l’axe vertical rouge central.';
+      }
+    }
+  };
+}
+
+// Re-dessine l'axe automatiquement si on clique sur Effacer alors que l'axe est actif
+const origClearSketchPad = clearSketchPad;
+clearSketchPad = function () {
+  origClearSketchPad();
+  if (hasRevAxis) drawRevAxisLine();
+};
+
+// Action rapide Chanfrein 3D sur la pièce affichée
+if ($('btnQuickChamfer')) {
+  $('btnQuickChamfer').onclick = () => {
+    const promptEl = $('promptInput') || $('prompt');
+    const modBtn = $('btnModify') || $('modifyBtn');
+    if (promptEl) {
+      promptEl.value = 'Ajoute un chanfrein (chamfer) de 1.5 mm sur les arêtes extérieures principales de cette pièce.';
+    }
+    if (modBtn) modBtn.click();
+  };
+}
 
 $('btnSketchUpload').onclick = () => $('sketchImgInput').click();
 $('sketchImgInput').onchange = e => {
