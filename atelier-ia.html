@@ -467,6 +467,11 @@
         <button type="button" class="mode-tab active" data-mode="industrial">⚙️ Industriel</button>
         <button type="button" class="mode-tab" data-mode="creative">🎨 Créatif</button>
         <button type="button" class="mode-tab" data-mode="sketch">✏️ Image / Croquis</button>
+        <button type="button" id="toolPen" class="sketch-tool-btn active" title="Crayon à main levée">✏️ Crayon</button>
+        <button type="button" id="toolRect" class="sketch-tool-btn" title="Rectangle / Carré">▭ Rectangle</button> 
+        <button type="button" id="toolCircle" class="sketch-tool-btn" title="Cercle / Perçage">◯ Cercle</button> 
+        <button type="button" id="toolEraser" class="sketch-tool-btn" title="Gomme">🧽 Gomme</button>
+        <button type="button" id="toolClear" class="sketch-tool-btn" title="Tout effacer">🗑️ Effacer</button>
       </div>
 
       <div>
@@ -662,6 +667,8 @@ let activeMode = 'industrial';
 let sketchDirty = false;
 let sketchTool = 'pen';
 let isDrawing = false;
+let startPt = null;
+let sketchSnap = null;
 
 const MODE_PRESETS = {
   industrial: [
@@ -674,7 +681,7 @@ const MODE_PRESETS = {
   creative: [
     { label: 'Vase Loft', prompt: 'Un vase design profile par loft selon Z de hauteur 140 mm (base rx=30 ry=30 a z=0, milieu rx=48 ry=38 a z=65, col rx=24 ry=24 a z=140) evide par shell d epaisseur -3 mm.' },
     { label: 'Coupelle radiale', prompt: 'Une coupelle artistique formee par repetition radiale de 8 petales inclines (taper_box) autour d un socle circulaire de rayon 35 mm avec fillet de 2 mm.' },
-   ],
+  ],
   sketch: [
     { label: 'Extruder le contour', prompt: 'Extrude ce croquis 2D sur une hauteur de 12 mm en piece monobloc propre.' },
     { label: 'Révolution / Vase', prompt: 'Utilise la silhouette de ce croquis pour creer un objet creux (shell -2.5 mm) de hauteur 100 mm.' },
@@ -701,25 +708,71 @@ function getSketchPos(e) {
   };
 }
 
+function setSketchTool(tool, btnId) {
+  sketchTool = tool;
+  document.querySelectorAll('.sketch-tool-btn').forEach(b => b.classList.remove('active'));
+  if ($(btnId)) $(btnId).classList.add('active');
+}
+
+function drawShapePreview(p) {
+  if (!sketchSnap || !startPt) return;
+  sctx.putImageData(sketchSnap, 0, 0);
+  sctx.lineCap = 'round';
+  sctx.lineJoin = 'round';
+  sctx.lineWidth = 3;
+  sctx.strokeStyle = '#1c2933';
+  sctx.beginPath();
+
+  if (sketchTool === 'line') {
+    sctx.moveTo(startPt.x, startPt.y);
+    sctx.lineTo(p.x, p.y);
+  } else if (sketchTool === 'rect') {
+    sctx.rect(startPt.x, startPt.y, p.x - startPt.x, p.y - startPt.y);
+  } else if (sketchTool === 'circle') {
+    const r = Math.hypot(p.x - startPt.x, p.y - startPt.y);
+    sctx.arc(startPt.x, startPt.y, r, 0, Math.PI * 2);
+  }
+  sctx.stroke();
+}
+
 function startDraw(e) {
   isDrawing = true;
   sketchDirty = true;
   const p = getSketchPos(e);
-  sctx.beginPath();
-  sctx.moveTo(p.x, p.y);
+  startPt = p;
+  if (sketchTool === 'line' || sketchTool === 'rect' || sketchTool === 'circle') {
+    sketchSnap = sctx.getImageData(0, 0, sketchPad.width, sketchPad.height);
+  } else {
+    sctx.beginPath();
+    sctx.moveTo(p.x, p.y);
+  }
 }
+
 function moveDraw(e) {
   if (!isDrawing) return;
   if (e.cancelable) e.preventDefault();
   const p = getSketchPos(e);
-  sctx.lineCap = 'round';
-  sctx.lineJoin = 'round';
-  sctx.lineWidth = sketchTool === 'eraser' ? 16 : 3;
-  sctx.strokeStyle = sketchTool === 'eraser' ? '#ffffff' : '#1c2933';
-  sctx.lineTo(p.x, p.y);
-  sctx.stroke();
+  if (sketchTool === 'line' || sketchTool === 'rect' || sketchTool === 'circle') {
+    drawShapePreview(p);
+  } else {
+    sctx.lineCap = 'round';
+    sctx.lineJoin = 'round';
+    sctx.lineWidth = sketchTool === 'eraser' ? 16 : 3;
+    sctx.strokeStyle = sketchTool === 'eraser' ? '#ffffff' : '#1c2933';
+    sctx.lineTo(p.x, p.y);
+    sctx.stroke();
+  }
 }
-function endDraw() { isDrawing = false; }
+
+function endDraw(e) {
+  if (!isDrawing) return;
+  if ((sketchTool === 'line' || sketchTool === 'rect' || sketchTool === 'circle') && e && e.clientX !== undefined) {
+    drawShapePreview(getSketchPos(e));
+  }
+  isDrawing = false;
+  sketchSnap = null;
+  startPt = null;
+}
 
 sketchPad.addEventListener('mousedown', startDraw);
 sketchPad.addEventListener('mousemove', moveDraw);
@@ -728,9 +781,13 @@ sketchPad.addEventListener('touchstart', startDraw, { passive: false });
 sketchPad.addEventListener('touchmove', moveDraw, { passive: false });
 window.addEventListener('touchend', endDraw);
 
-$('toolPen').onclick = () => { sketchTool = 'pen'; $('toolPen').classList.add('active'); $('toolEraser').classList.remove('active'); };
-$('toolEraser').onclick = () => { sketchTool = 'eraser'; $('toolEraser').classList.add('active'); $('toolPen').classList.remove('active'); };
+$('toolPen').onclick = () => setSketchTool('pen', 'toolPen');
+if ($('toolLine')) $('toolLine').onclick = () => setSketchTool('line', 'toolLine');
+if ($('toolRect')) $('toolRect').onclick = () => setSketchTool('rect', 'toolRect');
+if ($('toolCircle')) $('toolCircle').onclick = () => setSketchTool('circle', 'toolCircle');
+$('toolEraser').onclick = () => setSketchTool('eraser', 'toolEraser');
 $('toolClear').onclick = clearSketchPad;
+
 $('btnSketchUpload').onclick = () => $('sketchImgInput').click();
 $('sketchImgInput').onchange = e => {
   const file = e.target.files[0];
@@ -746,6 +803,7 @@ $('sketchImgInput').onchange = e => {
   img.src = URL.createObjectURL(file);
   e.target.value = '';
 };
+
 
 function renderModeUI(mode) {
   activeMode = mode;
