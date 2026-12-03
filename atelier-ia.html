@@ -816,7 +816,33 @@ function getPromptTextarea() {
 }
 
 const REV_INSTRUCTION =
-  "Révolution complète à 360° autour de l'axe vertical Z (ligne pointillée rouge centrale) du demi-profil complet dessiné à droite de l'axe (un seul solide de révolution symétrique autour de Z, posé sur Z=0).";
+  "MODE RÉVOLUTION VERTICALE (AXE Z) : L'image est une coupe 2D à faire tourner à 360° autour de l'axe vertical rouge central (Z). RÈGLE STRICTE : chaque cercle dessiné sur ce profil 2D est la section ronde d'un ANNEAU / TORE (torus) tournant à 360° autour de l'axe Z, JAMAIS une sphère (interdiction d'utiliser la primitive sphere). Chaque rectangle est un cylindre ou tube centré sur Z. Fusionne le tout par union en 1 seul solide monobloc posé sur Z=0.";
+
+if ($('toolAxis')) {
+  $('toolAxis').onclick = () => {
+    hasRevAxis = !hasRevAxis;
+    $('toolAxis').classList.toggle('active', hasRevAxis);
+    const ta = getPromptTextarea();
+    if (hasRevAxis) {
+      drawRevAxisLine();
+      if (ta) ta.value = REV_INSTRUCTION;
+    } else {
+      if (ta && ta.value.includes('MODE RÉVOLUTION VERTICALE')) ta.value = '';
+    }
+  };
+}
+
+if ($('btnNew')) {
+  $('btnNew').addEventListener('click', () => {
+    if (hasRevAxis) {
+      const ta = getPromptTextarea();
+      if (ta && !ta.value.includes('MODE RÉVOLUTION VERTICALE')) {
+        ta.value = REV_INSTRUCTION + (ta.value ? ' Détails : ' + ta.value : '');
+      }
+    }
+  }, true);
+}
+
 
 if ($('toolAxis')) {
   $('toolAxis').onclick = () => {
