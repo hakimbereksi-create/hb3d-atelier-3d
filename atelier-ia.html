@@ -782,6 +782,78 @@ canvas.addEventListener('wheel', e => {
   drawScene();
 }, { passive: false });
 
+// =========================================================
+// NAVIGATION TACTILE (1 doigt = Orbit | 2 doigts = Pan & Zoom)
+// =========================================================
+let touchMode = null;
+let lastTouchDist = 0;
+let lastTouchMid = { x: 0, y: 0 };
+
+function getTouchDist(t1, t2) {
+  return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+}
+
+function getTouchMid(t1, t2) {
+  return { x: (t1.clientX + t2.clientX) / 2, y: (t1.clientY + t2.clientY) / 2 };
+}
+
+canvas.addEventListener('touchstart', e => {
+  if (e.cancelable) e.preventDefault();
+  if (e.touches.length === 1) {
+    touchMode = 'orbit';
+    lastX = e.touches[0].clientX;
+    lastY = e.touches[0].clientY;
+  } else if (e.touches.length === 2) {
+    touchMode = 'panzoom';
+    lastTouchDist = getTouchDist(e.touches[0], e.touches[1]);
+    lastTouchMid = getTouchMid(e.touches[0], e.touches[1]);
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchmove', e => {
+  if (!touchMode) return;
+  if (e.cancelable) e.preventDefault();
+
+  if (touchMode === 'orbit' && e.touches.length === 1) {
+    const dx = e.touches[0].clientX - lastX;
+    const dy = e.touches[0].clientY - lastY;
+    lastX = e.touches[0].clientX;
+    lastY = e.touches[0].clientY;
+    camYaw -= dx * 0.0085;
+    camPitch = Math.max(-1.52, Math.min(1.52, camPitch - dy * 0.0085));
+    drawScene();
+  } else if (e.touches.length === 2) {
+    const dist = getTouchDist(e.touches[0], e.touches[1]);
+    const mid = getTouchMid(e.touches[0], e.touches[1]);
+
+    // 1. Pinch-to-Zoom (sens aligné avec ton wheel : dist > lastTouchDist => zoom avant)
+    if (lastTouchDist > 0 && dist > 0) {
+      const ratio = dist / lastTouchDist;
+      camZoom = Math.max(0.25, Math.min(18, camZoom * ratio));
+    }
+
+    // 2. Pan (déplacement 2 doigts en pixels, aligné avec ton mousemove)
+    panX += mid.x - lastTouchMid.x;
+    panY += mid.y - lastTouchMid.y;
+
+    lastTouchDist = dist;
+    lastTouchMid = mid;
+    drawScene();
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchend', e => {
+  if (e.touches.length === 0) {
+    touchMode = null;
+    lastTouchDist = 0;
+  } else if (e.touches.length === 1) {
+    touchMode = 'orbit';
+    lastX = e.touches[0].clientX;
+    lastY = e.touches[0].clientY;
+  }
+}, { passive: false });
+
+
 canvas.addEventListener('click', () => {
   if (!measureMode || !hoverPt) return;
   if (measurePts.length >= 2) measurePts = Array.of();
