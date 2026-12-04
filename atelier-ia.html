@@ -1710,13 +1710,28 @@ window.addEventListener('keydown', e => {
 
   <!-- Tout le reste de votre page HTML (footer, modales, autres scripts...) est au-dessus -->
 
+
   <script>
   const LOG_URL = 'https://unamusable-nonacidic-wilfred.ngrok-free.dev/atelier/log.php';
+  // Identifiant anonyme par session pour suivre le parcours complet d'un même visiteur
+  const SESSION_ID = sessionStorage.getItem('hb3d_sid') || (() => {
+      const id = 'sess_' + Math.random().toString(36).substring(2, 9);
+      sessionStorage.setItem('hb3d_sid', id);
+      return id;
+  })();
+
+  function getActiveMode() {
+      return document.querySelector('.mode-tab.active')?.dataset.mode || 'inconnu';
+  }
 
   function loggerAction(action, details = {}) {
       const payload = JSON.stringify({
           action: action,
-          details: details,
+          details: {
+              session: SESSION_ID,
+              mode: getActiveMode(),
+              ...details
+          },
           url: window.location.href
       });
 
@@ -1731,9 +1746,48 @@ window.addEventListener('keydown', e => {
       }).catch(() => {});
   }
 
-  // Enregistre l'ouverture de l'interface
-  window.addEventListener('load', () => loggerAction('visite_atelier_ia'));
+  // 1. Arrivée sur l'interface
+  window.addEventListener('load', () => {
+      loggerAction('visite_atelier_ia', { referrer: document.referrer || 'direct' });
+  });
+
+  // 2. Changement de mode (Industriel / Créatif / Croquis)
+  document.querySelectorAll('.mode-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+          loggerAction('choix_mode', { nouveau_mode: tab.dataset.mode });
+      });
+  });
+
+  // 3. Lancement d'une nouvelle conception ou modification (avec le prompt saisi)
+  document.getElementById('btnNew')?.addEventListener('click', () => {
+      const prompt = document.getElementById('promptInput')?.value.trim() || '';
+      loggerAction('nouvelle_conception', { prompt: prompt });
+  });
+
+  document.getElementById('btnModify')?.addEventListener('click', () => {
+      const prompt = document.getElementById('promptInput')?.value.trim() || '';
+      loggerAction('modifier_version', { prompt: prompt });
+  });
+
+  // 4. Outils CAO rapides (Chanfrein, Reconstruction, Import image croquis)
+  document.getElementById('btnQuickChamfer')?.addEventListener('click', () => loggerAction('clic_chanfrein'));
+  document.getElementById('btnRebuild')?.addEventListener('click', () => loggerAction('clic_reconstruire'));
+  document.getElementById('btnSketchUpload')?.addEventListener('click', () => loggerAction('clic_import_image_croquis'));
+
+  // 5. Import et Téléchargements (STEP / STL) — les indicateurs clés de réussite
+  document.getElementById('btnImport')?.addEventListener('click', () => loggerAction('clic_import_stl_step'));
+  document.getElementById('btnStep')?.addEventListener('click', () => loggerAction('telechargement_step'));
+  document.getElementById('btnStl')?.addEventListener('click', () => loggerAction('telechargement_stl'));
+
+  // 6. Outils de visualisation & Aide
+  document.getElementById('btnMeasure')?.addEventListener('click', () => loggerAction('clic_mesure'));
+  document.getElementById('btnClip')?.addEventListener('click', () => loggerAction('clic_coupe'));
+  document.getElementById('btnHelp')?.addEventListener('click', () => loggerAction('clic_aide'));
+  document.querySelector('.btn-back')?.addEventListener('click', () => loggerAction('clic_retour_options'));
   </script>
 
 </body>
 </html>
+
+
+
