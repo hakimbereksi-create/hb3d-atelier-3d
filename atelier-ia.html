@@ -1707,5 +1707,33 @@ window.addEventListener('keydown', e => {
 });
 
 </script>
+
+  <!-- Tout le reste de votre page HTML (footer, modales, autres scripts...) est au-dessus -->
+
+  <script>
+  const LOG_URL = 'https://unamusable-nonacidic-wilfred.ngrok-free.dev/atelier/log.php';
+
+  function loggerAction(action, details = {}) {
+      const payload = JSON.stringify({
+          action: action,
+          details: details,
+          url: window.location.href
+      });
+
+      fetch(LOG_URL, {
+          method: 'POST',
+          headers: {
+              'Content-Type': 'application/json',
+              'ngrok-skip-browser-warning': 'true'
+          },
+          body: payload,
+          keepalive: true
+      }).catch(() => {});
+  }
+
+  // Enregistre l'ouverture de l'interface
+  window.addEventListener('load', () => loggerAction('visite_atelier_ia'));
+  </script>
+
 </body>
 </html>
